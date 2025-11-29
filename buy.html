@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dog Lovers Hub 🐾 - Buy Dogs</title>
+<style>
+body { font-family: Arial, sans-serif; background:#f5f5f5; padding:20px; }
+h1 { text-align:center; margin-bottom:20px; }
+#filters { max-width: 800px; margin: 0 auto 20px auto; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+#filters input { padding: 10px; border-radius:5px; border:1px solid #ccc; }
+#dogGrid { display:grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap:20px; }
+.dogCard { background:#fff; border-radius:10px; padding:15px; box-shadow:0 4px 10px rgba(0,0,0,0.1); text-align:center; }
+.dogCard img { width:100%; border-radius:10px; height:180px; object-fit:cover; }
+.dogCard h3 { margin:10px 0 5px 0; }
+.dogCard p { margin:5px 0; }
+.contactBtn { display:inline-block; margin-top:10px; padding:10px 15px; background:#ffcc00; color:#000; text-decoration:none; font-weight:bold; border-radius:5px; transition:0.3s; }
+.contactBtn:hover { background:#ffc107; }
+</style>
+</head>
+<body>
+
+<h1>Buy Your Perfect Pup 🐕</h1>
+
+<div id="filters">
+  <input type="text" id="searchName" placeholder="Search by name">
+  <input type="text" id="searchBreed" placeholder="Search by breed">
+  <input type="number" id="minPrice" placeholder="Min price">
+  <input type="number" id="maxPrice" placeholder="Max price">
+</div>
+
+<div id="dogGrid"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAUSh0AJDiyNXZ58IA-wSmVRU1JE5_FJjM",
+  authDomain: "dogxchange-47268.firebaseapp.com",
+  projectId: "dogxchange-47268",
+  storageBucket: "dogxchange-47268.appspot.com",
+  messagingSenderId: "888508646340",
+  appId: "1:888508646340:web:45896cd97acf8ccb129a91"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+const dogGrid = document.getElementById("dogGrid");
+const searchName = document.getElementById("searchName");
+const searchBreed = document.getElementById("searchBreed");
+const minPrice = document.getElementById("minPrice");
+const maxPrice = document.getElementById("maxPrice");
+
+let allDogs = []; // store all approved dogs
+
+async function fetchDogs() {
+  const querySnapshot = await getDocs(collection(db, "dogs"));
+  allDogs = [];
+  querySnapshot.forEach(docSnap => {
+    const dog = docSnap.data();
+    if(dog.approved) allDogs.push(dog);
+  });
+  renderDogs(allDogs);
+}
+
+function renderDogs(dogs) {
+  dogGrid.innerHTML = "";
+  if(dogs.length === 0) {
+    dogGrid.innerHTML = "<p>No dogs found.</p>";
+    return;
+  }
+  dogs.forEach(dog => {
+    const card = document.createElement("div");
+    card.className = "dogCard";
+    card.innerHTML = `
+      <img src="${dog.image}" alt="${dog.name}">
+      <h3>${dog.name}</h3>
+      <p><strong>Breed:</strong> ${dog.breed}</p>
+      <p><strong>Price:</strong> ₦${dog.price}</p>
+      <a href="https://wa.me/${dog.phone.replace(/\D/g,'')}" target="_blank" class="contactBtn">Contact Seller</a>
+    `;
+    dogGrid.appendChild(card);
+  });
+}
+
+// Real-time filter
+function filterDogs() {
+  const name = searchName.value.toLowerCase();
+  const breed = searchBreed.value.toLowerCase();
+  const min = parseFloat(minPrice.value) || 0;
+  const max = parseFloat(maxPrice.value) || Infinity;
+
+  const filtered = allDogs.filter(dog => {
+    return dog.name.toLowerCase().includes(name) &&
+           dog.breed.toLowerCase().includes(breed) &&
+           dog.price >= min && dog.price <= max;
+  });
+  renderDogs(filtered);
+}
+
+// Attach input events
+searchName.addEventListener("input", filterDogs);
+searchBreed.addEventListener("input", filterDogs);
+minPrice.addEventListener("input", filterDogs);
+maxPrice.addEventListener("input", filterDogs);
+
+fetchDogs();
+</script>
+
+</body>
+</html>
+
+
+
+
